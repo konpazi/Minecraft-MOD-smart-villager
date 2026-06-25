@@ -1,0 +1,17 @@
+.gradle/
+build/
+run/
+out/
+.idea/
+*.iml
+*.ipr
+*.iws
+.classpath
+.project
+.settings/
+bin/
+.local-jdk/
+
+# Local installation helpers (not part of the mod source)
+install-kit/
+install-smart-villager.bat
