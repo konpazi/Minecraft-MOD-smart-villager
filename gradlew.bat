@@ -32,6 +32,9 @@ set APP_HOME=%DIRNAME%
 @rem Resolve any "." and ".." in APP_HOME to make it shorter.
 for %%i in ("%APP_HOME%") do set APP_HOME=%%~fi
 
+@rem Use the project-local JDK when JAVA_HOME is not configured.
+if not defined JAVA_HOME if exist "%APP_HOME%\install-kit\jdk-25.0.3+9\bin\java.exe" set JAVA_HOME=%APP_HOME%\install-kit\jdk-25.0.3+9
+
 @rem Add default JVM options here. You can also use JAVA_OPTS and GRADLE_OPTS.
 set DEFAULT_JVM_OPTS="-Xmx64m" "-Xms64m"
 

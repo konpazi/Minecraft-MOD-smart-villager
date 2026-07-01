@@ -38,28 +38,46 @@ public final class SmartVillagerMod implements ModInitializer {
 	private static final double PLAYER_RANGE = 5.0;
 	private static final double ZOMBIE_RANGE = 10.0;
 
-	private static final List<String> GREETING_MESSAGES = List.of(
-			"こんにちは！",
-			"今日はいい天気ですね",
-			"何か用ですか？"
+	private enum Personality {
+		NORMAL,
+		COWARD,
+		MERCHANT,
+		CALM
+	}
+
+	private enum ReactionType {
+		GREETING,
+		EMERALD,
+		NIGHT,
+		ZOMBIE
+	}
+
+	private static final Map<Personality, List<String>> GREETING_MESSAGES = Map.of(
+			Personality.NORMAL, List.of("こんにちは！", "今日はいい天気ですね", "何か用ですか？"),
+			Personality.COWARD, List.of("こ、こんにちは……", "びっくりしました。こんにちは。", "何かありましたか……？"),
+			Personality.MERCHANT, List.of("いらっしゃいませ！", "何かお探しですか？", "いい取引日和ですね！"),
+			Personality.CALM, List.of("こんにちは。", "今日ものんびりしていますね。", "少し休んでいきますか？")
 	);
 
-	private static final List<String> EMERALD_MESSAGES = List.of(
-			"エメラルドを持っていますね！",
-			"取引しますか？",
-			"それは村では貴重なものです"
+	private static final Map<Personality, List<String>> EMERALD_MESSAGES = Map.of(
+			Personality.NORMAL, List.of("エメラルドを持っていますね！", "取引しますか？", "それは村では貴重なものです"),
+			Personality.COWARD, List.of("そ、それはエメラルドですね……", "落とさないように気をつけてください……", "そんな貴重なもの、少し緊張します……"),
+			Personality.MERCHANT, List.of("いいエメラルドですね。取引しませんか？", "そのエメラルド、価値がありますよ！", "商談の準備はできています！"),
+			Personality.CALM, List.of("立派なエメラルドですね。", "きれいな緑色ですね。", "大切に持っていてくださいね。")
 	);
 
-	private static final List<String> NIGHT_MESSAGES = List.of(
-			"もう夜ですね",
-			"そろそろ家に戻らないと",
-			"夜は危険です"
+	private static final Map<Personality, List<String>> NIGHT_MESSAGES = Map.of(
+			Personality.NORMAL, List.of("もう夜ですね", "そろそろ家に戻らないと", "夜は危険です"),
+			Personality.COWARD, List.of("夜です……早く隠れましょう！", "暗いのは苦手です……", "こ、怖い音が聞こえませんか？"),
+			Personality.MERCHANT, List.of("夜間営業は危険ですね。", "店じまいの時間です。", "安全第一で、取引はまた明日にしましょう。"),
+			Personality.CALM, List.of("静かな夜ですね。", "暗くなってきました。気をつけてください。", "無理せず休みましょう。")
 	);
 
-	private static final List<String> ZOMBIE_MESSAGES = List.of(
-			"ゾンビが近くにいます！",
-			"危険です！逃げてください！",
-			"村が襲われています！"
+	private static final Map<Personality, List<String>> ZOMBIE_MESSAGES = Map.of(
+			Personality.NORMAL, List.of("ゾンビが近くにいます！", "危険です！逃げてください！", "村が襲われています！"),
+			Personality.COWARD, List.of("ひっ……ゾンビです！逃げましょう！", "こ、こっちに来ています！", "誰か助けてください！"),
+			Personality.MERCHANT, List.of("店どころではありません、危険です！", "商品より命が大事です！", "今は取引中止です、避難しましょう！"),
+			Personality.CALM, List.of("落ち着いてください。ゾンビが近くにいます。", "慌てず距離を取りましょう。", "危険ですが、冷静に動きましょう。")
 	);
 
 	/**
@@ -134,17 +152,19 @@ public final class SmartVillagerMod implements ModInitializer {
 		}
 
 		// 優先順位: ゾンビ > エメラルド > 夜 > 通常挨拶
-		List<String> messages;
+		ReactionType reactionType;
 		if (hasNearbyZombie(level, villager)) {
-			messages = ZOMBIE_MESSAGES;
+			reactionType = ReactionType.ZOMBIE;
 		} else if (nearbyPlayers.stream().anyMatch(SmartVillagerMod::isHoldingEmerald)) {
-			messages = EMERALD_MESSAGES;
+			reactionType = ReactionType.EMERALD;
 		} else if (isNight(level)) {
-			messages = NIGHT_MESSAGES;
+			reactionType = ReactionType.NIGHT;
 		} else {
-			messages = GREETING_MESSAGES;
+			reactionType = ReactionType.GREETING;
 		}
 
+		Personality personality = getPersonality(villager.getUUID());
+		List<String> messages = getMessages(reactionType, personality);
 		String selectedMessage = messages.get(ThreadLocalRandom.current().nextInt(messages.size()));
 		Component chatMessage = Component.literal("[村人] " + selectedMessage);
 
@@ -176,5 +196,20 @@ public final class SmartVillagerMod implements ModInitializer {
 	private static boolean isHoldingEmerald(ServerPlayer player) {
 		return player.getMainHandItem().is(Items.EMERALD)
 				|| player.getOffhandItem().is(Items.EMERALD);
+	}
+
+	private static Personality getPersonality(UUID uuid) {
+		Personality[] personalities = Personality.values();
+		int index = Math.floorMod(uuid.hashCode(), personalities.length);
+		return personalities[index];
+	}
+
+	private static List<String> getMessages(ReactionType reactionType, Personality personality) {
+		return switch (reactionType) {
+			case GREETING -> GREETING_MESSAGES.get(personality);
+			case EMERALD -> EMERALD_MESSAGES.get(personality);
+			case NIGHT -> NIGHT_MESSAGES.get(personality);
+			case ZOMBIE -> ZOMBIE_MESSAGES.get(personality);
+		};
 	}
 }
